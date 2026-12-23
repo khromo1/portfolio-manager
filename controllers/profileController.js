@@ -42,4 +42,4 @@ function remove(req, res) {
     if (!deleted) return notFound(res, id);
     res.json({message: `{Profile with id ${id} deleted`})
 }
-module.exposts = {getAll, getById, create, update, remove}
+module.exports = {getAll, getById, create, update, remove}
