@@ -2,7 +2,7 @@
 
 **Student:** Temirlan Tynybekov
 
-**Group:** *(укажите вашу группу, например, SE-2401)*
+**Group:** SE-2514
 
 **Repository:** `https://github.com/khromo1/portfolio-manager`
 
@@ -72,8 +72,6 @@ portfolio/
 | `GET` | `/api/test-error` | Trigger a test `500` error to verify error middleware |
 
 ## Postman Testing & Screenshots
-
-> **Примечание:** сохраните прикреплённые скриншоты в папку `screenshots/` с именами файлов, указанными ниже (или подставьте свои имена файлов в GitHub).
 
 ### 1. Retrieve All Profiles (`GET /api/profiles`) — `200 OK`
 
