@@ -1,51 +1,98 @@
-const profileModel = require('../models/profileModel');
+const ProfileModel = require('../models/profileModel');
 
-function parseId(value) {
-    const id = Number(value);
-    return Number.isInteger(id) && id > 0 ? id : null;
-}
-function invalidId(res) {
-    return res.status(400).json({error: 'Profile id only integers > 0'});
-
-}
-function notFound(res, id) {
-    return res.status(404).json({error: `Profile with id ${id} not found`});
-
-}
-function getAll(req, res) {
-    res.json(profileModel.getAll());
+function parsePositiveId(rawId) {
+    if (!/^\d+$/.test(rawId)) {
+        return null;
+    }
+    const id = Number(rawId);
+    return Number.isSafeInteger(id) && id > 0 ? id : null;
 }
 
-function getById(req, res) {
-    const id = parseId(req.params.id);
-    if (id === null) return invalidId(res);
-    const profile = profileModel.getById(id);
-    if (!profile) return notFound(res);
-    res.json(profile);
-}
-function create(req, res) {
-    const profile = profileModel.create(req.body);
-    res.status(201).json(profile);
-}
-function update(req, res) {
-    const id = parseId(req.params.id);
-    if (id === null) return invalidId(res);
-    const profile = profileModel.update(id, req.body);
-    if (!profile) return notFound(res, id);
-    res.json(profile);
+function createHttpError(status, message) {
+    const err = new Error(message);
+    err.status = status;
+    return err;
 }
 
-function remove(req, res) {
-    const id = parseId(req.params.id);
-    if (id === null) return invalidId(res);
-    const deleted = profileModel.remove(id, req.body);
-    if (!deleted) return notFound(res, id);
-    res.json({message: `{Profile with id ${id} deleted`})
+async function getAllProfiles(req, res, next) {
+    try {
+        const title = typeof req.query.title === 'string' ? req.query.title : undefined;
+        const profiles = await ProfileModel.findAll(title);
+        return res.status(200).json(profiles);
+    } catch (err) {
+        return next(err);
+    }
 }
 
+async function getProfileById(req, res, next) {
+    try {
+        const id = parsePositiveId(req.params.id);
+        if (!id) {
+            return next(createHttpError(400, 'Invalid profile ID. It must be a positive integer.'));
+        }
 
-function cube(num) {
-    const num = Number(num);
-    return Number.isInteger(num)**3;
+        const profile = await ProfileModel.findById(id);
+        if (!profile) {
+            return next(createHttpError(404, `Profile with ID ${id} not found.`));
+        }
+
+        return res.status(200).json(profile);
+    } catch (err) {
+        return next(err);
+    }
 }
-module.exports = {getAll, getById, create, update, remove, cube}
+
+async function createProfile(req, res, next) {
+    try {
+        const payload = req.validatedProfile || req.body;
+        const created = await ProfileModel.create(payload);
+        return res.status(201).json(created);
+    } catch (err) {
+        return next(err);
+    }
+}
+
+async function updateProfile(req, res, next) {
+    try {
+        const id = parsePositiveId(req.params.id);
+        if (!id) {
+            return next(createHttpError(400, 'Invalid profile ID. It must be a positive integer.'));
+        }
+
+        const payload = req.validatedProfile || req.body;
+        const updated = await ProfileModel.update(id, payload);
+        if (!updated) {
+            return next(createHttpError(404, `Profile with ID ${id} not found.`));
+        }
+
+        return res.status(200).json(updated);
+    } catch (err) {
+        return next(err);
+    }
+}
+
+async function deleteProfile(req, res, next) {
+    try {
+        const id = parsePositiveId(req.params.id);
+        if (!id) {
+            return next(createHttpError(400, 'Invalid profile ID. It must be a positive integer.'));
+        }
+
+        const deleted = await ProfileModel.remove(id);
+        if (!deleted) {
+            return next(createHttpError(404, `Profile with ID ${id} not found.`));
+        }
+
+        return res.status(204).send();
+    } catch (err) {
+        return next(err);
+    }
+}
+
+module.exports = {
+    getAllProfiles,
+    getProfileById,
+    createProfile,
+    updateProfile,
+    deleteProfile,
+};
