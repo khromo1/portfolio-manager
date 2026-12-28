@@ -1,36 +1,34 @@
+require('dotenv').config();
 const express = require('express');
+const { verifyDatabaseConnection } = require('./config/db');
 const logger = require('./middleware/logger');
 const profileRoutes = require('./routes/profileRoutes');
-const app = express();
-const PORT = 3000;
+const notFoundMiddleware = require('./middleware/notFoundMiddleware');
+const errorMiddleware = require('./middleware/errorMiddleware');
 
-app.use(logger);
+const app = express();
+const PORT = Number(process.env.PORT) || 3000;
+
 app.use(express.json());
+app.use(logger);
+
 app.use('/api/profiles', profileRoutes);
 
-app.get('/api/test-error', () => {
-  throw new Error('Test error');
-});
+app.use(notFoundMiddleware);
+app.use(errorMiddleware);
 
-app.use((req, res) => {
-  res.status(404).json({ error: `Route ${req.method} ${req.originalUrl} not found` });
-});
+async function startServer() {
+    try {
+        const dbName = await verifyDatabaseConnection();
+        console.log(`Connected to PostgreSQL database: ${dbName}`);
 
-app.use((err, req, res, next) => {
-  if (err.type === 'entity.parse.failed') {
-    return res.status(400).json({ error: 'Malformed JSON in request body' });
-  }
+        app.listen(PORT, () => {
+            console.log(`Server is running on http://localhost:${PORT}`);
+        });
+    } catch (err) {
+        console.error('Failed to connect to PostgreSQL database. Server startup aborted.');
+        process.exit(1);
+    }
+}
 
-  const status = err.status || err.statusCode || 500;
-
-  if (status >= 500) {
-    console.error(err);
-    return res.status(500).json({ error: 'Internal Server Error' });
-  }
-
-  res.status(status).json({ error: err.message });
-});
-
-app.listen(PORT, () => {
-  console.log(`Server running at http://localhost:${PORT}`);
-});
+startServer();
