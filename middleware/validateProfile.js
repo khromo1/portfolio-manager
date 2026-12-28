@@ -1,26 +1,45 @@
-const REQUIRE_FIELDS = ['name', 'email', 'title', 'bio'];
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function validateProfile(req, res, next) {
-    const body = req.body || {};
     const errors = [];
 
-    for (const field of REQUIRE_FIELDS) {
-        const value = body[field];
-        if (typeof value !== 'string' || value.trim() === '') {
-            errors.push(`${field} is required and has to be a string`);
-        }
-    }
+    const name = typeof req.body?.name === 'string' ? req.body.name.trim() : '';
+    const email = typeof req.body?.email === 'string' ? req.body.email.trim() : '';
+    const professionalTitle =
+        typeof req.body?.professional_title === 'string' ? req.body.professional_title.trim() : '';
+    const bio =
+        req.body?.bio === undefined || req.body?.bio === null
+            ? null
+            : typeof req.body.bio === 'string'
+                ? req.body.bio.trim()
+                : '';
 
-    if (typeof body.email === 'string' && body.email.trim() !== '' && !EMAIL_PATTERN.test(body.email.trim())) {
-        errors.push('email must be a valid email address');
+    if (!name) {
+        errors.push('Field "name" is required and cannot be blank.');
+    }
+    if (!email) {
+        errors.push('Field "email" is required and cannot be blank.');
+    } else if (!EMAIL_REGEX.test(email)) {
+        errors.push('Field "email" must be a valid email address.');
+    }
+    if (!professionalTitle) {
+        errors.push('Field "professional_title" is required and cannot be blank.');
     }
 
     if (errors.length > 0) {
-        return res.status(400).json({ error: 'Validation failed', details: errors });
+        const err = new Error(errors.join(' '));
+        err.status = 400;
+        return next(err);
     }
 
-    next();
+    req.validatedProfile = {
+        name,
+        email,
+        professional_title: professionalTitle,
+        bio,
+    };
+
+    return next();
 }
 
 module.exports = validateProfile;
