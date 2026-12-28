@@ -1,42 +1,70 @@
-const profiles = [];
-let nextId = 1;
-const FIELDS = ['name', 'email', 'title', 'bio'];
+const { pool } = require('../config/db');
 
-function pickFields(data) {
-    const result = {};
-    for (const field of FIELDS) {
-        const value = data[field];
-        result[field] = typeof value === 'string' ? value.trim() : value;
+const ProfileModel = {
+    async findAll(titleFilter) {
+        if (titleFilter && titleFilter.trim() !== '') {
+            const sql = `
+                SELECT id, name, email, professional_title, bio, created_at
+                FROM profiles
+                WHERE professional_title ILIKE $1
+                ORDER BY id ASC
+            `;
+            const { rows } = await pool.query(sql, [`%${titleFilter.trim()}%`]);
+            return rows;
+        }
 
-    }
-    return result;
-}
-function getAll() {
-    return[...profiles];
-}
-function getById(id) {
-    return profiles.find((profile) => profile.id === id);
-}
-function create(data) {
-    const profile = {id: nextId++, ...pickFields(data)};
-    profiles.push(profile);
-    return profile;
-}
+        const sql = `
+            SELECT id, name, email, professional_title, bio, created_at
+            FROM profiles
+            ORDER BY id ASC
+        `;
+        const { rows } = await pool.query(sql);
+        return rows;
+    },
 
-function update (id, data) {
-    const index = profiles.findIndex((profile) => profile.id === id);
-    if (index === -1) return null;
-    profiles[index] = {id, ...pickFields(data)};
-    return profiles[index];
-}
+    async findById(id) {
+        const sql = `
+            SELECT id, name, email, professional_title, bio, created_at
+            FROM profiles
+            WHERE id = $1
+        `;
+        const { rows } = await pool.query(sql, [id]);
+        return rows[0] || null;
+    },
 
-function remove(id) {
-    const index = profiles.findIndex((profile) => profile.id === id);
-    if (index === -1) return false;
-    profiles.splice(index, 1);
-    return true;
-}
+    async create({ name, email, professional_title, bio }) {
+        const sql = `
+            INSERT INTO profiles (name, email, professional_title, bio)
+            VALUES ($1, $2, $3, $4)
+            RETURNING id, name, email, professional_title, bio, created_at
+        `;
+        const { rows } = await pool.query(sql, [name, email, professional_title, bio ?? null]);
+        return rows[0];
+    },
 
+    async update(id, { name, email, professional_title, bio }) {
+        const sql = `
+            UPDATE profiles
+            SET name = $1,
+                email = $2,
+                professional_title = $3,
+                bio = $4
+            WHERE id = $5
+            RETURNING id, name, email, professional_title, bio, created_at
+        `;
+        const { rows } = await pool.query(sql, [name, email, professional_title, bio ?? null, id]);
+        return rows[0] || null;
+    },
 
+    async remove(id) {
+        const sql = `
+            DELETE FROM profiles
+            WHERE id = $1
+            RETURNING id
+        `;
+        const { rows } = await pool.query(sql, [id]);
+        return rows[0] || null;
+    },
+};
 
-module.exports = {getAll, getById, create, update, remove};
+module.exports = ProfileModel;
