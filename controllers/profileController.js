@@ -42,4 +42,10 @@ function remove(req, res) {
     if (!deleted) return notFound(res, id);
     res.json({message: `{Profile with id ${id} deleted`})
 }
-module.exports = {getAll, getById, create, update, remove}
+
+
+function cube(num) {
+    const num = Number(num);
+    return Number.isInteger(num)**3;
+}
+module.exports = {getAll, getById, create, update, remove, cube}
